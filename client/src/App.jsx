@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Projects from './pages/Projects';
 
 const Home = () => <p className="p-8">Welcome to TaskForge.</p>;
 
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="*" element={<p className="p-8 text-center">404 - Page not found</p>} />
+        <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
       </Routes>
     </div>
   );

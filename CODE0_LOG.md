@@ -42,3 +42,10 @@
 - **What I checked myself:** I changed the token in localStorage and confirmed that the app redirects to /login. I also found some incorrect security explanations.
 - **What I decided:** Kept localStorage and documented its security limitations and missing refresh token.
 - **Result:** I understand the complete login flow and how ProtectedRoute redirects users when authentication becomes invalid.
+
+## Activity 7: Projects Page Review
+- **Question I asked Code0:** Is there any issue with useEffect, loading, or error handling after deleting a project?
+- **What Code0 said:** The effect is fine. It suggested adding useCallback and try/catch in save().
+- **What I checked myself:** I tested short and duplicate project names. Errors appeared inside the form, and the modal stayed open. Code0's suggestion could hide the error and leave the button stuck on "Saving...".
+- **What I changed:** No changes in Projects.jsx. I only improved the duplicate-name error message.
+- **Result:** I understand how the form handles errors and how the page handles loading, list, and delete errors.
