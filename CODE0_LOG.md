@@ -35,3 +35,10 @@
 - **What I checked myself:** Code0 checked the wrong code. My dashboard filters by owner and groups tasks by status and priority. It does not use pagination. I also found a bug in its $facet example when there are no matching records.
 - **What I decided:** I kept two separate aggregations because they are simple and easy to understand. $facet is also an option to combine them.
 - **Result:** I understand how dashboard aggregation works and when using $facet makes sense.
+
+## Activity 6: Frontend Auth Flow and Token Storage
+- **Question I asked Code0:** How do Axios interceptors and AuthContext handle expired tokens? Is localStorage safe?
+- **What Code0 said:** When the API returns 401, AuthContext clears the token. It also suggested httpOnly cookies for better security.
+- **What I checked myself:** I changed the token in localStorage and confirmed that the app redirects to /login. I also found some incorrect security explanations.
+- **What I decided:** Kept localStorage and documented its security limitations and missing refresh token.
+- **Result:** I understand the complete login flow and how ProtectedRoute redirects users when authentication becomes invalid.
