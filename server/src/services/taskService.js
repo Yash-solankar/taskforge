@@ -43,23 +43,24 @@ exports.create = async (user, projectId, data) => {
 }
 
 exports.list = async (user, projectId, q) => {
-  await ensureProject(user._id, projectId)
-  const filter = { project: projectId, owner: user._id }
-  ['status', 'priority', 'type'].forEach((k) => {
-    if (q[k]) filter[k] = q[k]
-  })
-  if (q.search) filter.title = { $regex: escapeRegex(q.search), $options: 'i' }
+  await ensureProject(user._id, projectId);
 
-  const page = Math.max(parseInt(q.page) || 1, 1)
-  const limit = Math.min(Math.max(parseInt(q.limit) || 20, 1), 100)
-  const sort = SORTS[q.sort] || SORTS['-createdAt']
+  const filter = { project: projectId, owner: user._id };
+  for (const key of ['status', 'priority', 'type']) {
+    if (q[key]) filter[key] = q[key];
+  }
+  if (q.search) filter.title = { $regex: escapeRegex(q.search), $options: 'i' };
+
+  const page = Math.max(parseInt(q.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(q.limit) || 20, 1), 100);
+  const sort = SORTS[q.sort] || SORTS['-createdAt'];
 
   const [items, total] = await Promise.all([
     Task.find(filter).sort(sort).skip((page - 1) * limit).limit(limit),
     Task.countDocuments(filter),
-  ])
-  return { items, meta: { page, limit, total } }
-}
+  ]);
+  return { items, meta: { page, limit, total } };
+};
 
 exports.get = (user, id) => findTask(user._id, id)
 
