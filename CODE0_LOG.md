@@ -21,3 +21,10 @@
 - **What I checked myself:** The index advice is correct, because equality fields come first and the sort field last. But my old { project, status } index becomes redundant, so I replaced it instead of adding a second one. The `owner` answer is wrong for my app: TaskForge has no assignees, and `owner` is always the same user as the project owner.
 - **What I changed:** Replaced the index with { project: 1, status: 1, deadline: 1 }.
 - **Result:** I store `owner` on tasks so ownership is checked with one query, { _id, owner }, with no join, and the dashboard can $match on owner directly. The duplication is safe because a project never changes owner.
+
+## Activity 4: Ownership Checks and Safe Delete
+- **Question I asked Code0:** Why use { _id, owner } instead of findById? What happens if the server crashes during deletion?
+- **What Code0 said:** Checking the owner prevents users from accessing or deleting other users' projects. It suggested MongoDB transactions for safe deletion.
+- **What I checked myself:** I tested in Postman and confirmed that User B gets a 404 error when accessing User A's project. I also found bugs in Code0's transaction code. Transactions also require a replica set, which my test database doesn't support.
+- **What I decided:** I kept a 3-step delete process: delete tasks first and the project last. If the server crashes, we can retry the deletion.
+- **Result:** Project ownership is checked in every query, and the delete process's limitation is documented.
