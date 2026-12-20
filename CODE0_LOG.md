@@ -49,3 +49,10 @@
 - **What I checked myself:** I tested short and duplicate project names. Errors appeared inside the form, and the modal stayed open. Code0's suggestion could hide the error and leave the button stuck on "Saving...".
 - **What I changed:** No changes in Projects.jsx. I only improved the duplicate-name error message.
 - **Result:** I understand how the form handles errors and how the page handles loading, list, and delete errors.
+
+## Activity 8: Search Race Condition and TaskForm Errors
+- **Question I asked Code0:** Can an older search result overwrite a newer one? How can AbortController fix it? What happens when TaskForm save fails?
+- **What Code0 said:** It suggested using AbortController to cancel old requests. It also confirmed that TaskForm shows errors and keeps the modal open.
+- **What I checked myself:** I found bugs in Code0's code, including incorrect cleanup and error handling. I also tested TaskForm in the browser and confirmed its behaviour.
+- **What I changed:** Added AbortController in ProjectDetails to cancel old requests and handle errors correctly.
+- **Result:** Tested on Slow 3G and confirmed that the task list always shows results for the latest search.
