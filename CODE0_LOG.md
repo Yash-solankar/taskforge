@@ -28,3 +28,10 @@
 - **What I checked myself:** I tested in Postman and confirmed that User B gets a 404 error when accessing User A's project. I also found bugs in Code0's transaction code. Transactions also require a replica set, which my test database doesn't support.
 - **What I decided:** I kept a 3-step delete process: delete tasks first and the project last. If the server crashes, we can retry the deletion.
 - **Result:** Project ownership is checked in every query, and the delete process's limitation is documented.
+
+## Activity 5: Dashboard Aggregation
+- **Question I asked Code0:** What do $match and $group do in the dashboard? Can we combine both aggregations using $facet?
+- **What Code0 said:** It explained filtering tasks, counting them, and pagination using $facet.
+- **What I checked myself:** Code0 checked the wrong code. My dashboard filters by owner and groups tasks by status and priority. It does not use pagination. I also found a bug in its $facet example when there are no matching records.
+- **What I decided:** I kept two separate aggregations because they are simple and easy to understand. $facet is also an option to combine them.
+- **Result:** I understand how dashboard aggregation works and when using $facet makes sense.
