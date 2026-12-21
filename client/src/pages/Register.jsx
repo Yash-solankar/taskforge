@@ -1,7 +1,11 @@
-import { useState } from "react";
-import { Link, useNavigate, Navigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import { parseError } from "../services/api";
+import { useState } from 'react';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { User, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { parseError } from '../services/api';
+import AuthLayout from '../components/AuthLayout';
+import Field from '../components/Field';
+import Alert from '../components/Alert';
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -9,8 +13,11 @@ export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState({ message: '', fields: {} });
   const [loading, setLoading] = useState(false);
+  const [show, setShow] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -26,27 +33,51 @@ export default function Register() {
     }
   };
 
-  const field = (name, type, placeholder) => (
-    <div>
-      <input type={type} placeholder={placeholder} className="w-full border rounded p-2"
-        value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
-      {error.fields[name] && <p className="text-red-600 text-xs">{error.fields[name]}</p>}
-    </div>
-  );
-
   return (
-    <div className="max-w-sm mx-auto mt-16 bg-white p-6 rounded-lg shadow">
-      <h1 className="text-2xl font-bold mb-4">Create account</h1>
-      {error.message && <p className="bg-red-100 text-red-700 p-2 rounded mb-3 text-sm">{error.message}</p>}
-      <form onSubmit={submit} className="space-y-3">
-        {field('name', 'text', 'Name')}
-        {field('email', 'email', 'Email')}
-        {field('password', 'password', 'Password (min 8 characters)')}
-        <button disabled={loading} className="w-full bg-blue-600 text-white p-2 rounded disabled:opacity-50">
-          {loading ? 'Creating...' : 'Register'}
+    <AuthLayout
+      title="Create your account"
+      subtitle="It takes less than a minute to get started"
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <Alert>{error.message}</Alert>
+        <Field label="Name" icon={User} autoComplete="name" placeholder="Your name"
+          value={form.name} onChange={set('name')} error={error.fields.name} />
+        <Field label="Email" icon={Mail} type="email" autoComplete="email" placeholder="you@example.com"
+          value={form.email} onChange={set('email')} error={error.fields.email} />
+        <Field
+          label="Password"
+          icon={Lock}
+          type={show ? 'text' : 'password'}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          hint="Use at least 8 characters"
+          value={form.password}
+          onChange={set('password')}
+          error={error.fields.password}
+          right={
+            <button
+              type="button"
+              onClick={() => setShow(!show)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label={show ? 'Hide password' : 'Show password'}
+            >
+              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          }
+        />
+        <button disabled={loading} className="btn-primary w-full">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? 'Creating account...' : 'Create account'}
         </button>
       </form>
-      <p className="text-sm mt-3">Have an account? <Link to="/login" className="text-blue-600">Login</Link></p>
-    </div>
+    </AuthLayout>
   );
 }
