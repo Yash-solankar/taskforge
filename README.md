@@ -142,8 +142,8 @@ Status codes used: 200, 201, 400 (validation), 401 (not authenticated), 404, 409
 
 | | |
 |---|---|
-| ![Login](screenshot\login.png) | ![Dashboard](screenshot\dashboard.png) |
-| ![Projects](screenshot\projects.png) | ![Tasks](screenshot\tasks.png) |
+| ![Login](screenshot/login.png) | ![Dashboard](screenshot/dashboard.png) |
+| ![Projects](screenshot/projects.png) | ![Tasks](screenshot/tasks.png) |
 
 ## Testing
 
