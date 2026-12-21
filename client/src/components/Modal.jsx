@@ -1,13 +1,31 @@
-export default function Modal({ title, onClose, children }) {
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
+
+export default function Modal({ title, onClose, children, size = 'max-w-lg' }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
-        className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-5"
+        className={`animate-pop max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ${size}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-slate-500 text-xl leading-none">&times;</button>
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
         {children}
       </div>
