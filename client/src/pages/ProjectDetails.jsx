@@ -1,26 +1,43 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
+import { ArrowLeft, Plus, FolderKanban, CalendarDays, ClipboardList, SearchX } from 'lucide-react';
 import api, { parseError } from '../services/api';
 import useDebounce from '../hooks/useDebounce';
 import Modal from '../components/Modal';
+import ConfirmDialog from '../components/ConfirmDialog';
+import EmptyState from '../components/EmptyState';
+import Alert from '../components/Alert';
 import TaskForm from '../components/TaskForm';
 import TaskCard from '../components/TaskCard';
 import FilterBar from '../components/FilterBar';
+
+const emptyFilters = { search: '', status: '', priority: '', type: '', sort: '' };
+
+const describe = (l) => {
+  if (l.action === 'created') return 'Task created';
+  if (l.action === 'status_changed' && l.changes?.status) {
+    return `Status changed: ${l.changes.status.from} → ${l.changes.status.to}`;
+  }
+  const fields = Object.keys(l.changes || {}).join(', ');
+  return fields ? `Updated ${fields}` : 'Task updated';
+};
 
 export default function ProjectDetails() {
   const { id } = useParams();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState({ search: '', status: '', priority: '', type: '', sort: '' });
+  const [filters, setFilters] = useState(emptyFilters);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(null); // { task? }
   const [history, setHistory] = useState(null); // { task, logs }
-  const controllerRef = useRef(null); // holds the controller of the latest task request
+  const [confirm, setConfirm] = useState(null); // task to delete
+  const controllerRef = useRef(null);
 
   const search = useDebounce(filters.search, 400);
+  const hasFilters = Object.values(filters).some(Boolean);
 
   useEffect(() => {
     api.get(`/projects/${id}`)
@@ -29,7 +46,7 @@ export default function ProjectDetails() {
   }, [id]);
 
   const loadTasks = useCallback(() => {
-    controllerRef.current?.abort(); // cancel the previous request
+    controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
@@ -40,18 +57,17 @@ export default function ProjectDetails() {
     api.get(`/projects/${id}/tasks`, { params, signal: controller.signal })
       .then((r) => { setTasks(r.data.data); setTotal(r.data.meta.total); setError(''); })
       .catch((e) => {
-        if (axios.isCancel(e)) return; // a cancelled request is not an error
+        if (axios.isCancel(e)) return;
         setError(parseError(e).message);
       })
       .finally(() => {
-        // only the latest request is allowed to turn loading off
         if (controllerRef.current === controller) setLoading(false);
       });
   }, [id, search, filters.status, filters.priority, filters.type, filters.sort]);
 
   useEffect(() => {
     loadTasks();
-    return () => controllerRef.current?.abort(); // cancel on unmount
+    return () => controllerRef.current?.abort();
   }, [loadTasks]);
 
   const saveTask = async (data) => {
@@ -68,12 +84,15 @@ export default function ProjectDetails() {
     } catch (e) { setError(parseError(e).message); }
   };
 
-  const removeTask = async (task) => {
-    if (!window.confirm(`Delete "${task.title}"?`)) return;
+  const removeTask = async () => {
     try {
-      await api.delete(`/tasks/${task._id}`);
+      await api.delete(`/tasks/${confirm._id}`);
       loadTasks();
-    } catch (e) { setError(parseError(e).message); }
+    } catch (e) {
+      setError(parseError(e).message);
+    } finally {
+      setConfirm(null);
+    }
   };
 
   const showHistory = async (task) => {
@@ -84,30 +103,67 @@ export default function ProjectDetails() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4">
-      <Link to="/projects" className="text-sm text-blue-600">&larr; Back to projects</Link>
-      <div className="flex justify-between items-start my-3">
-        <div>
-          <h1 className="text-2xl font-bold">{project?.name || 'Project'}</h1>
-          {project?.description && <p className="text-slate-600 text-sm">{project.description}</p>}
+    <div className="animate-fade-up mx-auto max-w-4xl px-4 py-8">
+      <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-indigo-600">
+        <ArrowLeft className="h-4 w-4" /> Back to projects
+      </Link>
+
+      <div className="card my-4 flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="bg-brand flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md shadow-indigo-500/30">
+            <FolderKanban className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900">
+              {project?.name || 'Project'}
+            </h1>
+            {project?.description && <p className="text-sm text-slate-500">{project.description}</p>}
+            {project?.deadline && (
+              <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                <CalendarDays className="h-3.5 w-3.5" />
+                Due {new Date(project.deadline).toLocaleDateString()}
+              </span>
+            )}
+          </div>
         </div>
-        <button onClick={() => setModal({})} className="bg-blue-600 text-white px-3 py-2 rounded">
-          + Add task
+        <button onClick={() => setModal({})} className="btn-primary">
+          <Plus className="h-4 w-4" /> Add task
         </button>
       </div>
 
       <FilterBar filters={filters} setFilters={setFilters} />
-      {error && <p className="bg-red-100 text-red-700 p-2 rounded mb-3">{error}</p>}
-      {loading && <p>Loading tasks...</p>}
-      {!loading && !error && tasks.length === 0 && (
-        <p className="text-center text-slate-500 py-12">No tasks match. Add one or change the filters.</p>
+      <div className="mb-3"><Alert>{error}</Alert></div>
+
+      <p className="mb-3 text-sm font-medium text-slate-500">{total} task(s)</p>
+
+      {loading && tasks.length === 0 && (
+        <div className="animate-pulse space-y-3">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-28 rounded-2xl bg-slate-200" />)}
+        </div>
       )}
 
-      <p className="text-xs text-slate-500 mb-2">{total} task(s)</p>
-      <div className="space-y-3">
+      {!loading && !error && tasks.length === 0 && (
+        hasFilters ? (
+          <EmptyState
+            icon={SearchX}
+            title="No tasks match your filters"
+            text="Try a different search or clear the filters."
+            action={<button onClick={() => setFilters(emptyFilters)} className="btn-secondary">Clear filters</button>}
+          />
+        ) : (
+          <EmptyState
+            icon={ClipboardList}
+            title="No tasks yet"
+            text="Add your first task or bug to start tracking this project."
+            action={<button onClick={() => setModal({})} className="btn-primary"><Plus className="h-4 w-4" /> Add task</button>}
+          />
+        )
+      )}
+
+      <div className={`space-y-3 transition ${loading && tasks.length > 0 ? 'opacity-60' : ''}`}>
         {tasks.map((t) => (
           <TaskCard key={t._id} task={t} onStatusChange={changeStatus}
-            onEdit={(task) => setModal({ task })} onDelete={removeTask} onHistory={showHistory} />
+            onEdit={(task) => setModal({ task })} onDelete={setConfirm} onHistory={showHistory} />
         ))}
       </div>
 
@@ -117,22 +173,27 @@ export default function ProjectDetails() {
         </Modal>
       )}
 
+      {confirm && (
+        <ConfirmDialog
+          title="Delete task"
+          message={`"${confirm.title}" and its history will be permanently deleted.`}
+          onConfirm={removeTask}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+
       {history && (
         <Modal title={`History: ${history.task.title}`} onClose={() => setHistory(null)}>
-          {history.logs.length === 0 && <p className="text-sm">No activity yet.</p>}
-          <ul className="space-y-2 text-sm">
+          {history.logs.length === 0 && <p className="text-sm text-slate-500">No activity yet.</p>}
+          <ol className="relative ml-2 space-y-5 border-l-2 border-slate-100 pl-6">
             {history.logs.map((l) => (
-              <li key={l._id} className="border-b pb-2">
-                <span className="font-medium capitalize">{l.action.replace('_', ' ')}</span>
-                <span className="text-slate-500"> &middot; {new Date(l.createdAt).toLocaleString()}</span>
-                {l.changes?.status && (
-                  <div className="text-slate-600">
-                    {l.changes.status.from} &rarr; {l.changes.status.to}
-                  </div>
-                )}
+              <li key={l._id} className="relative">
+                <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full border-2 border-white bg-indigo-500 ring-2 ring-indigo-100" />
+                <p className="text-sm font-medium text-slate-800">{describe(l)}</p>
+                <p className="text-xs text-slate-400">{new Date(l.createdAt).toLocaleString()}</p>
               </li>
             ))}
-          </ul>
+          </ol>
         </Modal>
       )}
     </div>
