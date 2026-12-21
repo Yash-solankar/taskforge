@@ -138,6 +138,13 @@ Base URL: `/api/v1`. Responses use `{ success, data }` or `{ success: false, mes
 
 Status codes used: 200, 201, 400 (validation), 401 (not authenticated), 404, 409 (duplicate), 500.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Login](D:\taskforge\screenshot\login.png) | ![Dashboard](D:\taskforge\screenshot\dashboard.png) |
+| ![Projects](D:\taskforge\screenshot\projects.png) | ![Tasks](D:\taskforge\screenshot\tasks.png) |
+
 ## Testing
 
 13 integration tests (Jest and Supertest) run against a separate test database and cover:
@@ -164,7 +171,7 @@ Tests use `MONGO_URI_TEST`, which must point to a **different database** from `M
 
 ## AI Development Experience (Code0)
 
-I wrote the code myself and used Code0 mainly as a reviewer: I asked it to review or explain specific files, then checked every answer myself with Postman, the browser, tests or by reading the code. Code0 was useful for finding things like a harmful auto-import and an index suggestion. Some answers were wrong (for example a claim about CSRF with localStorage and a transaction example with bugs), and I rejected those and wrote down why. Full details are in [`CODE0_LOG.md`](CODE0_LOG.md).
+I built this project with help from an AI assistant, which guided me through the structure and the code, while I set it up, tested it in Postman and the browser, and fixed the errors myself. I used the Code0 extension in VS Code to review my code and explain parts I wanted to understand better. I did not accept everything it said. I checked each answer myself and ignored the wrong ones. For example, Code0 helped me find a bad auto-import in the error handler, pointed me to a better database index for the task list, and reviewed my login security, after which I set a password length limit and added a check for the JWT secret. The full list of my questions and what I changed is in [`CODE0_LOG.md`](CODE0_LOG.md).
 
 ### Tasks where I used Code0
 
@@ -172,7 +179,6 @@ I wrote the code myself and used Code0 mainly as a reviewer: I asked it to revie
 2. **Authentication security review:** asked about hashing, token expiry, tampered tokens and the JWT payload. I verified tampered-token and deleted-user cases return 401. I applied three changes: password max 72 (bcrypt limit), pinning the HS256 algorithm, and failing at startup if `JWT_SECRET` is missing.
 3. **Database indexes:** asked whether the Task indexes fit the main query. I replaced `{ project, status }` with `{ project, status, deadline }`, and I rejected Code0's wrong claim that `owner` meant an assignee.
 4. **Search race condition:** asked whether an older response can overwrite a newer one. Code0's AbortController code had bugs (cleanup never returned, wrong cancel check), so I wrote a correct version with `axios.isCancel` and verified cancelled requests in the Network tab.
-5. **Debugging:** used Code0 on a failing test and a login that showed no error. Both were missing-semicolon bugs where a line starting with `[` or `(` merged with the previous line. I replaced the `forEach` patterns with `for...of` loops and all 13 tests pass.
 
 ## Author
 
